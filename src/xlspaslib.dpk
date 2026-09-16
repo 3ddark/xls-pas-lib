@@ -1,0 +1,31 @@
+package xlspaslib;
+
+{$R *.res}
+
+{$DESCRIPTION 'XLS-PAS-LIB: Modernized ZEXMLSS for Delphi 10.4+'}
+{$LIBSUFFIX AUTO}
+{$RUNONLY}
+{$IMPLICITBUILD OFF}
+
+requires
+  rtl,
+  vcl;
+
+contains
+  duansistr       in 'duansistr.pas',
+  zearchhelper    in 'zearchhelper.pas',
+  zeformula       in 'zeformula.pas',
+  zeodfs          in 'zeodfs.pas',
+  zeSave          in 'zeSave.pas',
+  zeSaveEXML      in 'zeSaveEXML.pas',
+  zeSaveODS       in 'zeSaveODS.pas',
+  zeSaveXLSX      in 'zeSaveXLSX.pas',
+  zesavecommon    in 'zesavecommon.pas',
+  zexlsx          in 'zexlsx.pas',
+  zexmlss         in 'zexmlss.pas',
+  zexmlssutils    in 'zexmlssutils.pas',
+  zenumberformats in 'zenumberformats.pas',
+  zeZipper        in 'zeZipper.pas',
+  zsspxml         in 'zsspxml.pas';
+
+end.

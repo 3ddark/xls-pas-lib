@@ -4,37 +4,33 @@
 // All legacy backends removed: KAZip, JCL7Z, Abbrevia, SciZip, Synzip
 // Minimum requirement: Delphi 10.4 Sydney
 //
-// Original author: ZEXMLSS project (Avemey/Neborak)
-// Modernization: 2024 - System.Zip backend only
+// TUnZipper is API-compatible with FPC zipper unit so that
+// zexlsx.pas and zeodfs.pas require minimal changes.
 //****************************************************************
 unit zeZipper;
 
 interface
 
 uses
-  Classes,
-  SysUtils,
-  System.Zip;
+  Classes, SysUtils, System.Zip;
 
 type
   EZipError = class(Exception);
 
-  TCompressionLevel = (
-    clNone,     // No compression, store only
-    clFastest,  // Fast compression
-    clDefault,  // Default compression
-    clMax       // Maximum compression
-  );
+  TCompressionLevel = (clNone, clFastest, clDefault, clMax);
 
+  //--------------------------------------------------------------
+  // TZipFileEntry - one entry in a ZIP (write side)
+  //--------------------------------------------------------------
   TZipFileEntry = class(TCollectionItem)
   private
     FArchiveFileName: string;
-    FDiskFileName:    string;
-    FDateTime:        TDateTime;
-    FSize:            Int64;
-    FStream:          TStream;
+    FDiskFileName: string;
+    FDateTime: TDateTime;
+    FSize: Int64;
+    FStream: TStream;
     FCompressionLevel: TCompressionLevel;
-    function  GetArchiveFileName: string;
+    function GetArchiveFileName: string;
     procedure SetArchiveFileName(const AValue: string);
     procedure SetDiskFileName(const AValue: string);
   public
@@ -42,93 +38,113 @@ type
     procedure Assign(Source: TPersistent); override;
     property Stream: TStream read FStream write FStream;
   published
-    property ArchiveFileName: string  read GetArchiveFileName  write SetArchiveFileName;
-    property DiskFileName:    string  read FDiskFileName        write SetDiskFileName;
-    property Size:            Int64   read FSize                write FSize;
-    property DateTime:        TDateTime read FDateTime          write FDateTime;
-    property CompressionLevel: TCompressionLevel
-                              read FCompressionLevel write FCompressionLevel;
+    property ArchiveFileName: string read GetArchiveFileName write SetArchiveFileName;
+    property DiskFileName: string read FDiskFileName write SetDiskFileName;
+    property Size: Int64 read FSize write FSize;
+    property DateTime: TDateTime read FDateTime write FDateTime;
+    property CompressionLevel: TCompressionLevel read FCompressionLevel write FCompressionLevel;
   end;
 
   TZipFileEntries = class(TCollection)
   private
     function GetZ(AIndex: Integer): TZipFileEntry;
-    procedure SetZ(AIndex: Integer; const AValue: TZipFileEntry);
   public
     function AddFileEntry(const ADiskFileName: string): TZipFileEntry; overload;
     function AddFileEntry(const ADiskFileName, AArchiveFileName: string): TZipFileEntry; overload;
     function AddFileEntry(const AStream: TStream; const AArchiveFileName: string): TZipFileEntry; overload;
-    property Entries[AIndex: Integer]: TZipFileEntry read GetZ write SetZ; default;
+    property Entries[AIndex: Integer]: TZipFileEntry read GetZ; default;
   end;
 
-  // TZipper: Creates ZIP archives
-  TZipper = class
+  //--------------------------------------------------------------
+  // TFullZipFileEntry - entry used during extraction (read side)
+  // Compatible with FPC zipper TFullZipFileEntry for event signatures
+  //--------------------------------------------------------------
+  TFullZipFileEntry = class(TCollectionItem)
   private
-    FFileName:    string;
-    FEntries:     TZipFileEntries;
-    FZipFile:     TZipFile;
-    function CompressionToNative(ALevel: TCompressionLevel): TZipCompression;
-  public
-    constructor Create;
-    destructor  Destroy; override;
-
-    // Add a file from disk
-    procedure AddFileEntry(const ADiskFile, AArchiveName: string); overload;
-    // Add a file from stream
-    procedure AddFileEntry(const AStream: TStream; const AArchiveName: string); overload;
-
-    // Open/close archive manually (for streaming use)
-    procedure OpenArchive(const AFileName: string);
-    procedure CloseArchive;
-
-    // Write all entries to archive
-    procedure ZipAllFiles;
-
-    property FileName: string read FFileName write FFileName;
-    property Entries:  TZipFileEntries read FEntries;
-  end;
-
-  // TFullZipFileEntry: Extended entry for reading (compatible with original API)
-  TFullZipFileEntry = class(TZipFileEntry)
-  private
+    FArchiveFileName: string;
+    FSize: Int64;
     FCompressedSize: Int64;
+    procedure SetArchiveFileName(const AValue: string);
   public
+    property ArchiveFileName: string read FArchiveFileName write SetArchiveFileName;
+    property Size: Int64 read FSize write FSize;
     property CompressedSize: Int64 read FCompressedSize write FCompressedSize;
   end;
 
-  // TUnZipper: Extracts ZIP archives
-  TUnZipper = class
+  TFullZipFileEntries = class(TCollection)
   private
-    FFileName:   string;
-    FOutputPath: string;
+    function GetZ(AIndex: Integer): TFullZipFileEntry;
   public
     constructor Create;
-    destructor  Destroy; override;
+    function Add: TFullZipFileEntry;
+    property Entries[AIndex: Integer]: TFullZipFileEntry read GetZ; default;
+  end;
 
-    // Extract all to OutputPath
+  // Event type - same signature as FPC zipper TStreamEvent
+  TStreamEvent = procedure(Sender: TObject; var AStream: TStream; AItem: TFullZipFileEntry) of object;
+
+  //--------------------------------------------------------------
+  // TZipper - creates ZIP archives
+  //--------------------------------------------------------------
+  TZipper = class
+  private
+    FFileName: string;
+    FEntries: TZipFileEntries;
+  public
+    constructor Create;
+    destructor Destroy; override;
+    procedure ZipAllFiles;
+    property FileName: string read FFileName write FFileName;
+    property Entries: TZipFileEntries read FEntries;
+  end;
+
+  //--------------------------------------------------------------
+  // TUnZipper - extracts ZIP archives
+  // Fully compatible with FPC zipper TUnZipper
+  //--------------------------------------------------------------
+  TUnZipper = class
+  private
+    FFileName: string;
+    FOutputPath: string;
+    FEntries: TFullZipFileEntries;
+    FOnCreateStream: TStreamEvent;
+    FOnDoneStream: TStreamEvent;
+    procedure ExtractOne(AZipFile: TZipFile; const AArchiveName: string; AEntry: TFullZipFileEntry);
+    function FindInZip(AZipFile: TZipFile; const AArchiveName: string): Integer;
+  public
+    constructor Create;
+    destructor Destroy; override;
+
+    // Populate Entries from ZIP central directory (no extraction)
+    procedure Examine;
+
+    // Extract all files to OutputPath
     procedure UnZipAllFiles;
 
-    // Extract single file to stream
+    // Extract named files; fires OnCreateStream / OnDoneStream per file
+    procedure UnZipFiles(AFiles: TStrings);
+
+    // Extract one file directly into AStream (no events)
     procedure UnZipFileToStream(const AArchiveName: string; AStream: TStream);
 
-    // List entries without extracting
-    procedure ExamineFile;
-
-    property FileName:   string read FFileName   write FFileName;
+    property FileName: string read FFileName write FFileName;
     property OutputPath: string read FOutputPath write FOutputPath;
+    property Entries: TFullZipFileEntries read FEntries;
+    property OnCreateStream: TStreamEvent read FOnCreateStream write FOnCreateStream;
+    property OnDoneStream: TStreamEvent read FOnDoneStream write FOnDoneStream;
   end;
 
 implementation
 
-//──────────────────────────────────────────────────────────
+//==============================================================
 // TZipFileEntry
-//──────────────────────────────────────────────────────────
+//==============================================================
 
 constructor TZipFileEntry.Create(ACollection: TCollection);
 begin
   inherited Create(ACollection);
   FCompressionLevel := clDefault;
-  FDateTime         := Now;
+  FDateTime := Now;
 end;
 
 procedure TZipFileEntry.Assign(Source: TPersistent);
@@ -137,13 +153,13 @@ var
 begin
   if Source is TZipFileEntry then
   begin
-    Src                := TZipFileEntry(Source);
-    FArchiveFileName   := Src.FArchiveFileName;
-    FDiskFileName      := Src.FDiskFileName;
-    FDateTime          := Src.FDateTime;
-    FSize              := Src.FSize;
-    FStream            := Src.FStream;
-    FCompressionLevel  := Src.FCompressionLevel;
+    Src := TZipFileEntry(Source);
+    FArchiveFileName := Src.FArchiveFileName;
+    FDiskFileName := Src.FDiskFileName;
+    FDateTime := Src.FDateTime;
+    FSize := Src.FSize;
+    FStream := Src.FStream;
+    FCompressionLevel := Src.FCompressionLevel;
   end
   else
     inherited Assign(Source);
@@ -159,8 +175,7 @@ end;
 
 procedure TZipFileEntry.SetArchiveFileName(const AValue: string);
 begin
-  // Normalize path separators to forward slash (ZIP standard)
-  FArchiveFileName := StringReplace(AValue, '\', '/', [rfReplaceAll]);
+  FArchiveFileName := StringReplace(AValue, '\\', '/', [rfReplaceAll]);
 end;
 
 procedure TZipFileEntry.SetDiskFileName(const AValue: string);
@@ -170,18 +185,13 @@ begin
     FArchiveFileName := ExtractFileName(AValue);
 end;
 
-//──────────────────────────────────────────────────────────
+//==============================================================
 // TZipFileEntries
-//──────────────────────────────────────────────────────────
+//==============================================================
 
 function TZipFileEntries.GetZ(AIndex: Integer): TZipFileEntry;
 begin
   Result := TZipFileEntry(Items[AIndex]);
-end;
-
-procedure TZipFileEntries.SetZ(AIndex: Integer; const AValue: TZipFileEntry);
-begin
-  Items[AIndex].Assign(AValue);
 end;
 
 function TZipFileEntries.AddFileEntry(const ADiskFileName: string): TZipFileEntry;
@@ -190,95 +200,69 @@ begin
   Result.DiskFileName := ADiskFileName;
 end;
 
-function TZipFileEntries.AddFileEntry(const ADiskFileName,
-  AArchiveFileName: string): TZipFileEntry;
+function TZipFileEntries.AddFileEntry(const ADiskFileName, AArchiveFileName: string): TZipFileEntry;
 begin
   Result := TZipFileEntry(Add);
-  Result.DiskFileName    := ADiskFileName;
+  Result.DiskFileName := ADiskFileName;
   Result.ArchiveFileName := AArchiveFileName;
 end;
 
-function TZipFileEntries.AddFileEntry(const AStream: TStream;
-  const AArchiveFileName: string): TZipFileEntry;
+function TZipFileEntries.AddFileEntry(const AStream: TStream; const AArchiveFileName: string): TZipFileEntry;
 begin
   Result := TZipFileEntry(Add);
-  Result.Stream          := AStream;
+  Result.Stream := AStream;
   Result.ArchiveFileName := AArchiveFileName;
 end;
 
-//──────────────────────────────────────────────────────────
+//==============================================================
+// TFullZipFileEntry / TFullZipFileEntries
+//==============================================================
+
+procedure TFullZipFileEntry.SetArchiveFileName(const AValue: string);
+begin
+  FArchiveFileName := StringReplace(AValue, '\\', '/', [rfReplaceAll]);
+end;
+
+constructor TFullZipFileEntries.Create;
+begin
+  inherited Create(TFullZipFileEntry);
+end;
+
+function TFullZipFileEntries.GetZ(AIndex: Integer): TFullZipFileEntry;
+begin
+  Result := TFullZipFileEntry(Items[AIndex]);
+end;
+
+function TFullZipFileEntries.Add: TFullZipFileEntry;
+begin
+  Result := TFullZipFileEntry(inherited Add);
+end;
+
+//==============================================================
 // TZipper
-//──────────────────────────────────────────────────────────
+//==============================================================
 
 constructor TZipper.Create;
 begin
   inherited Create;
   FEntries := TZipFileEntries.Create(TZipFileEntry);
-  FZipFile := nil;
 end;
 
 destructor TZipper.Destroy;
 begin
-  CloseArchive;
   FreeAndNil(FEntries);
   inherited Destroy;
 end;
 
-function TZipper.CompressionToNative(ALevel: TCompressionLevel): TZipCompression;
-begin
-  case ALevel of
-    clNone:    Result := zcStored;
-    clFastest: Result := zcDeflate;  // System.Zip has no "fastest" level, use deflate
-    clMax:     Result := zcDeflate;
-  else
-    Result := zcDeflate;             // clDefault
-  end;
-end;
-
-procedure TZipper.OpenArchive(const AFileName: string);
-begin
-  CloseArchive;
-  FFileName := AFileName;
-  FZipFile  := TZipFile.Create;
-  FZipFile.Open(FFileName, zmWrite);
-end;
-
-procedure TZipper.CloseArchive;
-begin
-  FreeAndNil(FZipFile);
-end;
-
-procedure TZipper.AddFileEntry(const ADiskFile, AArchiveName: string);
-var
-  FS: TFileStream;
-begin
-  if not Assigned(FZipFile) then
-    raise EZipError.Create('Archive not open. Call OpenArchive first.');
-
-  FS := TFileStream.Create(ADiskFile, fmOpenRead or fmShareDenyWrite);
-  try
-    FZipFile.Add(FS, AArchiveName, zcDeflate);
-  finally
-    FS.Free;
-  end;
-end;
-
-procedure TZipper.AddFileEntry(const AStream: TStream; const AArchiveName: string);
-begin
-  if not Assigned(FZipFile) then
-    raise EZipError.Create('Archive not open. Call OpenArchive first.');
-
-  AStream.Position := 0;
-  FZipFile.Add(AStream, AArchiveName, zcDeflate);
-end;
-
 procedure TZipper.ZipAllFiles;
 var
-  i:   Integer;
-  E:   TZipFileEntry;
-  ZF:  TZipFile;
-  FS:  TFileStream;
+  ZF: TZipFile;
+  i: Integer;
+  E: TZipFileEntry;
+  FS: TFileStream;
 begin
+  if FFileName = '' then
+    raise EZipError.Create('TZipper.FileName is not set');
   ZF := TZipFile.Create;
   try
     ZF.Open(FFileName, zmWrite);
@@ -305,19 +289,59 @@ begin
   end;
 end;
 
-//──────────────────────────────────────────────────────────
+//==============================================================
 // TUnZipper
-//──────────────────────────────────────────────────────────
+//==============================================================
 
 constructor TUnZipper.Create;
 begin
   inherited Create;
+  FEntries := TFullZipFileEntries.Create;
   FOutputPath := '';
 end;
 
 destructor TUnZipper.Destroy;
 begin
+  FreeAndNil(FEntries);
   inherited Destroy;
+end;
+
+// Case-insensitive file name lookup in ZIP
+function TUnZipper.FindInZip(AZipFile: TZipFile; const AArchiveName: string): Integer;
+var
+  i: Integer;
+begin
+  Result := -1;
+  for i := 0 to AZipFile.FileCount - 1 do
+    if SameText(AZipFile.FileName[i], AArchiveName) then
+    begin
+      Result := i;
+      Exit;
+    end;
+end;
+
+procedure TUnZipper.Examine;
+var
+  ZF: TZipFile;
+  i: Integer;
+  E: TFullZipFileEntry;
+  Hdr: TZipHeader;
+begin
+  FEntries.Clear;
+  ZF := TZipFile.Create;
+  try
+    ZF.Open(FFileName, zmRead);
+    for i := 0 to ZF.FileCount - 1 do
+    begin
+      Hdr := ZF.FileInfo[i];
+      E := FEntries.Add;
+      E.ArchiveFileName := string(Hdr.FileName);
+      E.Size := Hdr.UncompressedSize;
+      E.CompressedSize := Hdr.CompressedSize;
+    end;
+  finally
+    ZF.Free;
+  end;
 end;
 
 procedure TUnZipper.UnZipAllFiles;
@@ -327,36 +351,103 @@ begin
   TZipFile.ExtractZipFile(FFileName, FOutputPath);
 end;
 
-procedure TUnZipper.UnZipFileToStream(const AArchiveName: string;
-  AStream: TStream);
+procedure TUnZipper.UnZipFileToStream(const AArchiveName: string; AStream: TStream);
 var
-  ZF:      TZipFile;
-  Bytes:   TBytes;
-  LocalHeader: TZipHeader;
+  ZF: TZipFile;
+  Bytes: TBytes;
+  Idx: Integer;
 begin
   ZF := TZipFile.Create;
   try
     ZF.Open(FFileName, zmRead);
-    ZF.Read(AArchiveName, Bytes, LocalHeader);
-    AStream.WriteBuffer(Bytes[0], Length(Bytes));
+    Idx := FindInZip(ZF, AArchiveName);
+    if Idx >= 0 then
+    begin
+      ZF.Read(Idx, Bytes);
+      if Length(Bytes) > 0 then
+        AStream.WriteBuffer(Bytes[0], Length(Bytes));
+    end;
   finally
     ZF.Free;
   end;
 end;
 
-procedure TUnZipper.ExamineFile;
+procedure TUnZipper.ExtractOne(AZipFile: TZipFile; const AArchiveName: string; AEntry: TFullZipFileEntry);
+var
+  OutStream: TStream;
+  Bytes: TBytes;
+  Idx: Integer;
+begin
+  OutStream := nil;
+
+  // 1. Caller allocates the output stream
+  if Assigned(FOnCreateStream) then
+    FOnCreateStream(Self, OutStream, AEntry);
+  if OutStream = nil then
+    OutStream := TMemoryStream.Create;
+
+  try
+    // 2. Decompress into stream using index-based Read (avoids overload ambiguity)
+    Idx := FindInZip(AZipFile, AArchiveName);
+    if Idx >= 0 then
+    begin
+      AZipFile.Read(Idx, Bytes);
+      if Length(Bytes) > 0 then
+        OutStream.WriteBuffer(Bytes[0], Length(Bytes));
+    end;
+
+    // 3. Caller processes the stream
+    if Assigned(FOnDoneStream) then
+      FOnDoneStream(Self, OutStream, AEntry)
+    else
+      FreeAndNil(OutStream);
+  except
+    FreeAndNil(OutStream);
+    raise;
+  end;
+end;
+
+procedure TUnZipper.UnZipFiles(AFiles: TStrings);
 var
   ZF: TZipFile;
-  i:  Integer;
+  i, j: Integer;
+  Name: string;
+  Entry: TFullZipFileEntry;
+  Dummy: TFullZipFileEntry;
 begin
+  if (AFiles = nil) or (AFiles.Count = 0) then
+    Exit;
   ZF := TZipFile.Create;
   try
     ZF.Open(FFileName, zmRead);
-    for i := 0 to ZF.FileCount - 1 do
-      ZF.FileInfo[i]; // Access headers to validate
+    for i := 0 to AFiles.Count - 1 do
+    begin
+      Name := AFiles[i];
+      Entry := nil;
+      for j := 0 to FEntries.Count - 1 do
+        if SameText(FEntries[j].ArchiveFileName, Name) then
+        begin
+          Entry := FEntries[j];
+          Break;
+        end;
+
+      if Entry <> nil then
+        ExtractOne(ZF, Name, Entry)
+      else
+      begin
+        Dummy := TFullZipFileEntry.Create(nil);
+        try
+          Dummy.ArchiveFileName := Name;
+          ExtractOne(ZF, Name, Dummy);
+        finally
+          Dummy.Free;
+        end;
+      end;
+    end;
   finally
     ZF.Free;
   end;
 end;
 
 end.
+
