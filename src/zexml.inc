@@ -1,8 +1,7 @@
 //****************************************************************
 // zexml.inc - Global compiler directives
-// Modernized: System.Zip backend, UTF-8, no FPC
-// Minimum: Delphi XE8 (System.Zip available)
-// Recommended: Delphi 10.4 Sydney or above
+// Modernized: System.Zip backend, UTF-8, base RTL libraries only
+// Minimum target: Delphi XE10 (10 Seattle) and above (System.Zip dependency)
 //****************************************************************
 
 // ZColorStringGrid component — not needed for pure library use
@@ -20,7 +19,7 @@
 // Drawing/image support
 {$DEFINE ZUSE_DRAWINGS}
 
-// ZIP backend: System.Zip (built-in since Delphi XE8)
+// ZIP backend: System.Zip (built-in in Delphi XE8+ / XE10+)
 {$DEFINE SYSTEMZIP}
 
 // FPC / Lazarus not supported in this modernized version
@@ -28,7 +27,8 @@
   {$MESSAGE FATAL 'This modernized version targets Delphi only. Use original ZEXMLSS for FPC/Lazarus.'}
 {$ENDIF}
 
-// Minimum: Delphi XE8 (CompilerVersion 29) — System.Zip requirement
+// Minimum: Delphi XE8 / Delphi 10 Seattle (CompilerVersion 29) — System.Zip requirement
 {$IF CompilerVersion < 29.0}
-  {$MESSAGE FATAL 'Delphi XE8 or above required (System.Zip dependency).'}
+  {$MESSAGE FATAL 'Delphi XE10 / XE8 or above required (System.Zip dependency).'}
 {$IFEND}
+

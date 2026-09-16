@@ -1,4 +1,4 @@
-﻿//****************************************************************
+//****************************************************************
 // zeSave.pas - Fluent interface for uniform workbook saving
 // Based on original by "the Arioch", licensed under zLib
 // Modernized for Delphi 10.4+:
@@ -12,7 +12,7 @@ unit zeSave;
 interface
 
 uses
-  SysUtils, Classes, Types, Contnrs, zexmlss, zsspxml;
+  System.SysUtils, System.Classes, System.Types, System.Contnrs, zexmlss, zsspxml;
 
 type
   EZXSaveException = class(Exception);
@@ -111,7 +111,7 @@ type
 implementation
 
 uses
-  WinApi.Windows, Registry, StrUtils;
+  Winapi.Windows, System.Win.Registry, System.StrUtils;
 
 var
   SaveClasses: TClassList;

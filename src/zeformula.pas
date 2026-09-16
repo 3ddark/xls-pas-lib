@@ -747,7 +747,7 @@ var
 begin
   result := -1;
   num := 0;
-  t := 0;
+  //t := 0;
   AA := UpperCase(AA);
   kol := length(AA);
   s := 1;

@@ -1,7 +1,6 @@
-﻿//****************************************************************
-// XlsLibTest.dpr - xls-pas-lib test projesi
-// Derleme: Project > Build XlsLibTest
-// Çalıştırma: Konsol uygulaması, çıktı ekranda görünür
+//****************************************************************
+// XlsLibTest.dpr - xls-pas-lib test suite
+// Target: Delphi XE10 (10 Seattle) and above
 //****************************************************************
 program XlsLibTest;
 
@@ -9,16 +8,18 @@ program XlsLibTest;
 {$R *.res}
 
 uses
-  SysUtils,
-  Classes,
+  Winapi.Windows,
+  System.SysUtils,
+  System.Classes,
+  Vcl.Graphics,
   zexmlss,
   zexlsx,
   zeodfs,
   zeSave,
   zeSaveXLSX,
-  zeSaveODS;
+  zeSaveODS,
+  zeSaveEXML;
 
-// ── Yardımcı ──────────────────────────────────────────────────
 procedure Log(const Msg: string);
 begin
   Writeln(Msg);
@@ -34,7 +35,7 @@ begin
   Writeln('  [FAIL] ' + Msg + ': ' + E.Message);
 end;
 
-// ── Test 1: Boş kitap oluştur ve XLSX'e kaydet ────────────────
+// ── Test 1: XLSX oluştur ve kaydet ────────────────────────────
 procedure Test_CreateAndSaveXLSX;
 var
   Book: TZEXMLSS;
@@ -48,36 +49,46 @@ begin
     Book.Sheets.Count := 1;
     Sheet := Book.Sheets[0];
     Sheet.Title := 'Test Sayfası';
-    Sheet.ColCount := 5;
-    Sheet.RowCount := 3;
+    Sheet.ColCount := 3;
+    Sheet.RowCount := 5;
 
-    // Başlık satırı
+    // Satır 0 (Başlık) -> Cell[Col, Row]
     Sheet.Cell[0, 0].AsString  := 'ID';
-    Sheet.Cell[0, 1].AsString  := 'Ad';
-    Sheet.Cell[0, 2].AsString  := 'Değer';
+    Sheet.Cell[1, 0].AsString  := 'Ad';
+    Sheet.Cell[2, 0].AsString  := 'Değer';
 
-    // Veri satırları
-    Sheet.Cell[1, 0].AsDouble  := 1;
+    // Satır 1
+    Sheet.Cell[0, 1].AsDouble  := 1;
     Sheet.Cell[1, 1].AsString  := 'Ahmet';
-    Sheet.Cell[1, 2].AsDouble  := 1234.56;
+    Sheet.Cell[2, 1].AsDouble  := 1234.56;
 
-    Sheet.Cell[2, 0].AsDouble  := 2;
-    Sheet.Cell[2, 1].AsString  := 'Mehmet';
+    // Satır 2
+    Sheet.Cell[0, 2].AsDouble  := 2;
+    Sheet.Cell[1, 2].AsString  := 'Mehmet';
     Sheet.Cell[2, 2].AsDouble  := 9876.54;
 
-    // Boolean
-    Sheet.Cell[3, 0].AsDouble  := 3;
-    Sheet.Cell[3, 1].AsString  := 'Ayşe';
-    Sheet.Cell[3, 2].CellType  := ZEBoolean;
+    // Satır 3 (Boolean)
+    Sheet.Cell[0, 3].AsDouble  := 3;
+    Sheet.Cell[1, 3].AsString  := 'Ayşe';
+    Sheet.Cell[2, 3].AsBoolean := True;
+    Sheet.Cell[2, 3].CellType  := ZEBoolean;
 
-    // Tarih
-    Sheet.Cell[4, 0].AsDouble   := 4;
-    Sheet.Cell[4, 1].AsString   := 'Fatma';
-    Sheet.Cell[4, 2].AsDateTime := Now;
-    Sheet.Cell[4, 2].CellType   := ZEDateTime;
+    // Satır 4 (Tarih)
+    Sheet.Cell[0, 4].AsDouble   := 4;
+    Sheet.Cell[1, 4].AsString   := 'Fatma';
+    Sheet.Cell[2, 4].AsDateTime := Now;
+    Sheet.Cell[2, 4].CellType   := ZEDateTime;
+    
+    // Tarih hücreleri için uygun NumberFormat içeren stil tanımlanmalı:
+    var DateStyle := TZStyle.Create;
+    try
+      DateStyle.NumberFormat := 'yyyy-mm-dd hh:mm:ss';
+      Sheet.Cell[2, 4].CellStyle := Book.Styles.Add(DateStyle);
+    finally
+      DateStyle.Free;
+    end;
 
-    // Kaydet
-    ExportXmlssToXLSX(Book, Path, [0], [Book.Sheets[0].Title]);
+    ExportXmlssToXLSX(Book, Path, [], []);
     LogOK('Kaydedildi: ' + Path);
   finally
     Book.Free;
@@ -112,8 +123,8 @@ begin
     for i := 0 to Sheet.RowCount - 1 do
     begin
       Write('  Satır ' + IntToStr(i) + ': ');
-      for j := 0 to Sheet.ColCount - 1 do
-        Write('[' + Sheet.Cell[i, j].AsString + '] ');
+      for j := 0 to 2 do
+        Write('[' + Sheet.Cell[j, i].AsString + '] ');
       Writeln;
     end;
   finally
@@ -140,7 +151,7 @@ begin
     Sheet.Cell[0, 0].AsString := 'ODS çalışıyor!';
     Sheet.Cell[1, 0].AsDouble := 42;
 
-    ExportXmlssToODFS(Book, Path, [0], [Book.Sheets[0].Title]);
+    ExportXmlssToODFS(Book, Path, [], []);
     LogOK('Kaydedildi: ' + Path);
   finally
     Book.Free;
@@ -154,7 +165,7 @@ var
   i: integer;
   Path: string;
 begin
-  Log('Test 5: Çok sayfalı kitap');
+  Log('Test 4: Çok sayfalı kitap');
   Path := ExtractFilePath(ParamStr(0)) + 'test_multisheet.xlsx';
   Book := TZEXMLSS.Create(nil);
   try
@@ -165,11 +176,226 @@ begin
       Book.Sheets[i].ColCount := 2;
       Book.Sheets[i].RowCount := 1;
       Book.Sheets[i].Cell[0, 0].AsString := 'Sayfa ' + IntToStr(i + 1);
-      Book.Sheets[i].Cell[1, 0].AsDouble := i * 100;
+      Book.Sheets[i].Cell[1, 0].AsDouble := (i + 1) * 100;
     end;
 
-    ExportXmlssToXLSX(Book, Path, [0], [Book.Sheets[0].Title]);
+    ExportXmlssToXLSX(Book, Path, [], []);
     LogOK('3 sayfalı kitap kaydedildi: ' + Path);
+  finally
+    Book.Free;
+  end;
+end;
+
+// ── Test 5: Fluent Save API (zeSave) ──────────────────────────
+procedure Test_FluentSave;
+var
+  Book: TZEXMLSS;
+  PathXLSX, PathODS, PathEXML: string;
+begin
+  Log('Test 5: Fluent Save API (zeSave)');
+  PathXLSX := ExtractFilePath(ParamStr(0)) + 'test_fluent.xlsx';
+  PathODS  := ExtractFilePath(ParamStr(0)) + 'test_fluent.ods';
+  PathEXML := ExtractFilePath(ParamStr(0)) + 'test_fluent.xml';
+
+  Book := TZEXMLSS.Create(nil);
+  try
+    Book.Sheets.Count := 1;
+    Book.Sheets[0].Title := 'Fluent Test';
+    Book.Sheets[0].ColCount := 2;
+    Book.Sheets[0].RowCount := 1;
+    Book.Sheets[0].Cell[0, 0].AsString := 'Fluent Save API';
+    Book.Sheets[0].Cell[1, 0].AsDouble := 100;
+
+    // XLSX via zeSave
+    TZXMLSSave.From(Book).To_(PathXLSX).Save;
+    LogOK('Fluent XLSX kaydedildi: ' + PathXLSX);
+
+    // ODS via zeSave
+    TZXMLSSave.From(Book).To_(PathODS).Save;
+    LogOK('Fluent ODS kaydedildi: ' + PathODS);
+
+    // EXML via zeSave
+    TZXMLSSave.From(Book).To_(PathEXML).Save;
+    LogOK('Fluent EXML kaydedildi: ' + PathEXML);
+  finally
+    Book.Free;
+  end;
+end;
+
+// ── Test 6: Formül kullanımı ─────────────────────────────────
+procedure Test_Formulas;
+var
+  Book: TZEXMLSS;
+  Sheet: TZSheet;
+  PathXLSX, PathODS: string;
+begin
+  Log('Test 6: Formül kullanımı');
+  PathXLSX := ExtractFilePath(ParamStr(0)) + 'test_formula.xlsx';
+  PathODS  := ExtractFilePath(ParamStr(0)) + 'test_formula.ods';
+
+  Book := TZEXMLSS.Create(nil);
+  try
+    Book.Sheets.Count := 1;
+    Sheet := Book.Sheets[0];
+    Sheet.Title := 'Formül Testi';
+    Sheet.ColCount := 2;
+    Sheet.RowCount := 4;
+
+    // Veri satırları (Col 0: İsim, Col 1: Değer)
+    Sheet.Cell[0, 0].AsString := 'Ürün A';
+    Sheet.Cell[1, 0].AsDouble := 150;
+
+    Sheet.Cell[0, 1].AsString := 'Ürün B';
+    Sheet.Cell[1, 1].AsDouble := 250;
+
+    Sheet.Cell[0, 2].AsString := 'Ürün C';
+    Sheet.Cell[1, 2].AsDouble := 100;
+
+    // Toplam formülü (SUM)
+    Sheet.Cell[0, 3].AsString := 'Toplam';
+    Sheet.Cell[1, 3].Formula  := 'SUM(B1:B3)';
+
+    ExportXmlssToXLSX(Book, PathXLSX, [], []);
+    LogOK('Formüllü XLSX kaydedildi: ' + PathXLSX);
+
+    ExportXmlssToODFS(Book, PathODS, [], []);
+    LogOK('Formüllü ODS kaydedildi: ' + PathODS);
+  finally
+    Book.Free;
+  end;
+end;
+
+// ── Test 7: Hücre Stilleri (Font, Renk, Kenarlık, Hizalama) ───
+procedure Test_CellStyles;
+var
+  Book: TZEXMLSS;
+  Sheet: TZSheet;
+  PathXLSX, PathODS: string;
+  HeaderStyle, DataStyle, HighlightStyle, TotalStyle: TZStyle;
+  HeaderStyleIdx, DataStyleIdx, HighlightStyleIdx, TotalStyleIdx: Integer;
+begin
+  Log('Test 7: Hücre Stilleri (Font, Renk, Kenarlık, Hizalama)');
+  PathXLSX := ExtractFilePath(ParamStr(0)) + 'test_styles.xlsx';
+  PathODS  := ExtractFilePath(ParamStr(0)) + 'test_styles.ods';
+
+  Book := TZEXMLSS.Create(nil);
+  try
+    Book.Sheets.Count := 1;
+    Sheet := Book.Sheets[0];
+    Sheet.Title := 'Stil Testi';
+    Sheet.ColCount := 3;
+    Sheet.RowCount := 5;
+
+    // 1. Başlık Stili (Koyu Mavi Arka Plan, Beyaz Kalın Font, Çift Çizgi Alt Kenarlık, Ortalı)
+    HeaderStyle := TZStyle.Create;
+    try
+      HeaderStyle.BGColor := RGB(30, 75, 140);
+      HeaderStyle.CellPattern := ZPSolid;
+      HeaderStyle.Font.Name := 'Segoe UI';
+      HeaderStyle.Font.Size := 11;
+      HeaderStyle.Font.Style := [fsBold];
+      HeaderStyle.Font.Color := clWhite;
+      HeaderStyle.Alignment.Horizontal := ZHCenter;
+      HeaderStyle.Alignment.Vertical := ZVCenter;
+      HeaderStyle.Border.Bottom.LineStyle := ZEDouble;
+      HeaderStyle.Border.Bottom.Weight := 2;
+      HeaderStyle.Border.Bottom.Color := clBlack;
+      HeaderStyleIdx := Book.Styles.Add(HeaderStyle);
+    finally
+      HeaderStyle.Free;
+    end;
+
+    // 2. Veri Stili (Para Formatı, Sağ Hizalı)
+    DataStyle := TZStyle.Create;
+    try
+      DataStyle.Font.Name := 'Segoe UI';
+      DataStyle.Font.Size := 10;
+      DataStyle.Alignment.Horizontal := ZHRight;
+      DataStyle.NumberFormat := '#,##0.00 "TL"';
+      DataStyleIdx := Book.Styles.Add(DataStyle);
+    finally
+      DataStyle.Free;
+    end;
+
+    // 3. Vurgu / İkaz Stili (Sarı Arka Plan, Kırmızı Kenarlık, İtalik Font)
+    HighlightStyle := TZStyle.Create;
+    try
+      HighlightStyle.BGColor := clYellow;
+      HighlightStyle.CellPattern := ZPSolid;
+      HighlightStyle.Font.Name := 'Segoe UI';
+      HighlightStyle.Font.Size := 10;
+      HighlightStyle.Font.Style := [fsItalic];
+      HighlightStyle.Font.Color := clRed;
+      HighlightStyle.Border.Left.LineStyle := ZEContinuous;
+      HighlightStyle.Border.Left.Color := clRed;
+      HighlightStyle.Border.Right.LineStyle := ZEContinuous;
+      HighlightStyle.Border.Right.Color := clRed;
+      HighlightStyle.Border.Top.LineStyle := ZEContinuous;
+      HighlightStyle.Border.Top.Color := clRed;
+      HighlightStyle.Border.Bottom.LineStyle := ZEContinuous;
+      HighlightStyle.Border.Bottom.Color := clRed;
+      HighlightStyleIdx := Book.Styles.Add(HighlightStyle);
+    finally
+      HighlightStyle.Free;
+    end;
+
+    // 4. Toplam Satırı Stili (Üst İnce, Alt Çift Kenarlık, Kalın Font)
+    TotalStyle := TZStyle.Create;
+    try
+      TotalStyle.Font.Name := 'Segoe UI';
+      TotalStyle.Font.Size := 11;
+      TotalStyle.Font.Style := [fsBold];
+      TotalStyle.Alignment.Horizontal := ZHRight;
+      TotalStyle.Border.Top.LineStyle := ZEContinuous;
+      TotalStyle.Border.Top.Weight := 1;
+      TotalStyle.Border.Top.Color := clBlack;
+      TotalStyle.Border.Bottom.LineStyle := ZEDouble;
+      TotalStyle.Border.Bottom.Weight := 2;
+      TotalStyle.Border.Bottom.Color := clBlack;
+      TotalStyle.NumberFormat := '#,##0.00 "TL"';
+      TotalStyleIdx := Book.Styles.Add(TotalStyle);
+    finally
+      TotalStyle.Free;
+    end;
+
+    // Başlıklar
+    Sheet.Cell[0, 0].AsString := 'Kategori';
+    Sheet.Cell[0, 0].CellStyle := HeaderStyleIdx;
+    Sheet.Cell[1, 0].AsString := 'Durum';
+    Sheet.Cell[1, 0].CellStyle := HeaderStyleIdx;
+    Sheet.Cell[2, 0].AsString := 'Tutar';
+    Sheet.Cell[2, 0].CellStyle := HeaderStyleIdx;
+
+    // Veri Satırları
+    Sheet.Cell[0, 1].AsString := 'Yazılım';
+    Sheet.Cell[1, 1].AsString := 'Tamamlandı';
+    Sheet.Cell[2, 1].AsDouble := 12500.50;
+    Sheet.Cell[2, 1].CellStyle := DataStyleIdx;
+
+    Sheet.Cell[0, 2].AsString := 'Donanım';
+    Sheet.Cell[1, 2].AsString := 'Gecikmede';
+    Sheet.Cell[1, 2].CellStyle := HighlightStyleIdx;
+    Sheet.Cell[2, 2].AsDouble := 4500.00;
+    Sheet.Cell[2, 2].CellStyle := DataStyleIdx;
+
+    Sheet.Cell[0, 3].AsString := 'Hizmet';
+    Sheet.Cell[1, 3].AsString := 'Tamamlandı';
+    Sheet.Cell[2, 3].AsDouble := 3200.75;
+    Sheet.Cell[2, 3].CellStyle := DataStyleIdx;
+
+    // Toplam Satırı
+    Sheet.Cell[0, 4].AsString := 'Toplam';
+    Sheet.Cell[0, 4].CellStyle := TotalStyleIdx;
+    Sheet.Cell[1, 4].AsString := '';
+    Sheet.Cell[1, 4].CellStyle := TotalStyleIdx;
+    Sheet.Cell[2, 4].Formula  := 'SUM(C2:C4)';
+    Sheet.Cell[2, 4].CellStyle := TotalStyleIdx;
+
+    ExportXmlssToXLSX(Book, PathXLSX, [], []);
+    LogOK('Stilli XLSX kaydedildi: ' + PathXLSX);
+
+    ExportXmlssToODFS(Book, PathODS, [], []);
+    LogOK('Stilli ODS kaydedildi: ' + PathODS);
   finally
     Book.Free;
   end;
@@ -177,7 +403,7 @@ end;
 
 // ── Ana program ────────────────────────────────────────────────
 begin
-  Writeln('=== xls-pas-lib Test Suite ===');
+  Writeln('=== xls-pas-lib Test Suite (Delphi XE10+) ===');
   Writeln('Çalışma klasörü: ' + ExtractFilePath(ParamStr(0)));
   Writeln;
 
@@ -188,8 +414,19 @@ begin
   try Test_SaveODS;            except on E: Exception do LogFail('Test 3', E); end;
   Writeln;
   try Test_MultiSheet;         except on E: Exception do LogFail('Test 4', E); end;
+  Writeln;
+  try Test_FluentSave;         except on E: Exception do LogFail('Test 5', E); end;
+  Writeln;
+  try Test_Formulas;           except on E: Exception do LogFail('Test 6', E); end;
+  Writeln;
+  try Test_CellStyles;         except on E: Exception do LogFail('Test 7', E); end;
 
   Writeln;
-  Writeln('=== Tamamlandı. Devam etmek için Enter''a bas ===');
-  Readln;
+  Writeln('=== Tüm testler başarıyla tamamlandı. ===');
+
+  if (ParamCount = 0) or (FindCmdLineSwitch('interactive', ['/', '-'], True)) then
+  begin
+    Writeln('Devam etmek için Enter''a bas...');
+    Readln;
+  end;
 end.

@@ -34,7 +34,8 @@ unit zexmlss;
 interface
 
 uses
-  Classes, SysUtils, Vcl.Graphics, WinApi.Windows, zsspxml;
+  System.Classes, System.SysUtils, System.UITypes, Vcl.Graphics, Winapi.Windows,
+  zsspxml;
 
 const
   _PointToMM: real = 0.3528;  // 1 typographic point = 0.3528 mm
@@ -2937,28 +2938,9 @@ begin
 end;
 
 procedure TZCell.SetDataAsDouble(const Value: double);
-var
-  s: string;
-  ss: ShortString;
 begin
-  if Value = 0 then
-    SetDataAsInteger(0) // work around Excel 2010 weird XLSX bug
-  else
-  begin
-    Str(Value, ss); // need old-school to ignore regional settings
-    s := string(ss); // make XE2 happy
-
-    s := UpperCase(Trim(s));
-      // UpperCase for exponent w.r.t OpenXML format
-      // Trim for leading space w.r.t XML SS format
-
-    FData := s;
-
-    CellType := ZENumber;
-      // Seem natural and logical thing to do w.r.t further export...
-      // Seem out of "brain-dead no-automation overall aproach of a component...
-      // Correct choice? dunno. I prefer making export better
-  end
+  FData := StringReplace(FloatToStr(Value), ',', '.', [rfReplaceAll]);
+  CellType := ZENumber;
 end;
 
 procedure TZCell.SetDataAsString(const Value: string);
@@ -6091,10 +6073,6 @@ end;
 
 {$ENDIF} // ZUSE_DRAWINGS
 
-{$IFDEF FPC}
-initialization
-  {$I zexmlss.lrs}
-{$ENDIF}
 
 {
 GetDeviceCaps(hdc, HORZSIZE) / GetDeviceCaps(hdc, HORZRES); //horizontal pixel size in millimeters

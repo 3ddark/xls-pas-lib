@@ -41,8 +41,8 @@ interface
 {$I compver.inc}
 
 uses
-  SysUtils, Classes, Types, Vcl.Graphics, WinApi.Windows, zeformula, zsspxml,
-  zexmlss, zesavecommon, zeZipper;
+  System.SysUtils, System.Classes, System.Types, System.UITypes, Vcl.Graphics,
+  Winapi.Windows, zeformula, zsspxml, zexmlss, zesavecommon, zeZipper;
 
 type
   TZXLSXFileItem = record
@@ -292,7 +292,7 @@ procedure ZEAddRelsRelation(xml: TZsspXMLWriterH; const rid: string; ridType: in
 implementation
 
 uses
-  AnsiStrings, StrUtils, Math, zenumberformats, zearchhelper;
+  System.AnsiStrings, System.StrUtils, System.Math, zenumberformats, zearchhelper;
 
 const
   ZETag_conditionalFormatting = 'conditionalFormatting';
@@ -492,13 +492,17 @@ end;
 function TXSLXZipHelper.GetRelationsCounts(num: integer): integer;
 begin
   if ((num >= 0) and (num < FRelationsCount)) then
-    result := FRelationsCounts[num];
+    result := FRelationsCounts[num]
+  else
+    result := 0;
 end;
 
 function TXSLXZipHelper.GetRelationsArray(num: integer): TZXLSXRelationsArray;
 begin
   if ((num >= 0) and (num < FRelationsCount)) then
-    result := FRelationsArray[num];
+    result := FRelationsArray[num]
+  else
+    result := nil;
 end;
 
 procedure TXSLXZipHelper.ClearCurrentSheetRelations();
@@ -4831,7 +4835,7 @@ var
     s := ZH.FileArray[fnum].original;
     l := length(s);
     for i := l downto 1 do
-      if (s[i] in ['/', '\']) then
+      if CharInSet(s[i], ['/', '\']) then
       begin
         t := i + 1;
         break;
@@ -5661,14 +5665,8 @@ var
       _xml.Attributes.Add('collapsed', 'false', false);
       _xml.Attributes.Add('hidden', XLSXBoolToStr(_sheet.Columns[i].Hidden), false);
       s := IntToStr(i + 1);
-
-      if (i = _sheet.ColCount - 1) then
-      begin
-        if (i + 1 <= 1025) then
-          s := '1025';
-      end;
-      _xml.Attributes.Add('max', s, false); //??
-      _xml.Attributes.Add('min', IntToStr(i + 1), false); //??
+      _xml.Attributes.Add('max', s, false);
+      _xml.Attributes.Add('min', s, false);
       s := '0';
       ProcessedColumn := _sheet.Columns[i];
       if ((ProcessedColumn.StyleID >= -1) and (ProcessedColumn.StyleID < XMLSS.Styles.Count)) then
@@ -5745,16 +5743,21 @@ var
           ZENumber:
             s := 'n';
           ZEDateTime:
-            s := 'd'; //??
+            s := '';
           ZEBoolean:
             s := 'b';
           ZEString:
-            s := 'str';
+            if (_sheet.Cell[j, i].Formula > '') then
+              s := 'str'
+            else
+              s := 'inlineStr';
           ZEError:
             s := 'e';
+          else
+            s := '';
         end;
 
-        if _sheet.Cell[j, i].CellType <> ZEGeneral then
+        if (s <> '') then
           _xml.Attributes.Add('t', s, false);
 
         if (b) then
@@ -5766,11 +5769,34 @@ var
             _xml.Attributes.Add('aca', 'false');
             _xml.WriteTag('f', _sheet.Cell[j, i].Formula, true, false, true);
           end;
-          if (_sheet.Cell[j, i].Data > '') then
+
+          if (_sheet.Cell[j, i].CellType = ZEString) and (_sheet.Cell[j, i].Formula = '') then
+          begin
+            _xml.Attributes.Clear();
+            _xml.WriteTagNode('is', true, true, false);
+            _xml.Attributes.Clear();
+            _xml.WriteTag('t', _sheet.Cell[j, i].AsString, true, false, true);
+            _xml.WriteEndTagNode();
+          end
+          else if (_sheet.Cell[j, i].CellType = ZEBoolean) then
+          begin
+            _xml.Attributes.Clear();
+            if _sheet.Cell[j, i].AsBoolean then
+              _xml.WriteTag('v', '1', true, false, true)
+            else
+              _xml.WriteTag('v', '0', true, false, true);
+          end
+          else if (_sheet.Cell[j, i].CellType = ZEDateTime) then
+          begin
+            _xml.Attributes.Clear();
+            _xml.WriteTag('v', ZEFloatSeparator(FormatFloat('0.##########', _sheet.Cell[j, i].AsDateTime)), true, false, true);
+          end
+          else if (_sheet.Cell[j, i].Data > '') then
           begin
             _xml.Attributes.Clear();
             _xml.WriteTag('v', _sheet.Cell[j, i].Data, true, false, true);
           end;
+
           _xml.WriteEndTagNode();
         end
         else
@@ -6070,12 +6096,12 @@ var
       Result := 0;
       _style := XMLSS.Styles[StyleNum];
 
-      //If cell type is datetime and cell style is empty then need write default NumFmtId = 14.
+      //If cell type is datetime and cell style is empty then need write default NumFmtId = 14 for non-default styles.
       if ((Trim(_style.NumberFormat) = '') or (UpperCase(_style.NumberFormat) = 'GENERAL')) then
       begin
-        if (_is_dateTime[StyleNum + 1]) then
+        if (StyleNum >= 0) and (_is_dateTime[StyleNum + 1]) then
           Result := 14
-        else
+        else if (StyleNum >= 0) then
         begin
           b := false;
           _cs := _currSheet;
@@ -6089,7 +6115,7 @@ var
               for k := _cc to _sheet.ColCount - 1 do
               begin
                 _currstylenum := _sheet[k, j].CellStyle + 1;
-                if (_currstylenum >= 0) and (_currstylenum < kol) then
+                if (_currstylenum > 0) and (_currstylenum < kol) then
                   if (_sheet[k, j].CellType = ZEDateTime) then
                   begin
                     _is_dateTime[_currstylenum] := true;

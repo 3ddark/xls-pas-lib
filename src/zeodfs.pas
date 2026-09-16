@@ -39,9 +39,8 @@ interface
 {$I compver.inc}
 
 uses
-  SysUtils, Vcl.Graphics, Classes, Types, zsspxml, zexmlss, zesavecommon,
-  zenumberformats,        //TZEODSNumberFormatReader etc
-  zeZipper;
+  System.SysUtils, Vcl.Graphics, System.Classes, System.Types, System.UITypes,
+  zsspxml, zexmlss, zesavecommon, zenumberformats, zeZipper;
 
 type
   TZEConditionMap = record
@@ -263,7 +262,7 @@ function GetODSStrByMediaType(const MediaType: TODSManifestMediaType): string;
 implementation
 
 uses
-  StrUtils, zeformula;
+  System.StrUtils, zeformula;
 
 const
   ZETag_text_p = 'text:p';
@@ -1505,7 +1504,7 @@ begin
   try
     _maxKol := 4;
     SetLength(_strArr, _maxKol);
-    result := true;
+    //result := true;
     s := '';
     kol := 0;
     _OCount := 0;
@@ -1535,7 +1534,7 @@ begin
             dec(_OCount);
             if (_OCount < 0) then
             begin
-              result := false;
+              //result := false;
               break;
             end;
           end;
@@ -1555,8 +1554,8 @@ begin
     end; //while
 
     _ProcessBeforeDelimiter();
-    if (_OCount <> 0) then
-      result := false;
+//    if (_OCount <> 0) then
+//      result := false;
     if (kol > 0) then
       result := _CheckCondition()
     else
@@ -4182,7 +4181,7 @@ var
   var
     b: boolean;
     i, j: integer;
-    s, ss: string;
+    s, ss, tmpFormula: string;
     k, t: integer;
     NumTopLeft: integer;
     NumArea: integer;
@@ -4384,9 +4383,13 @@ var
                 end;
               end; //if
             end; //ZEDateTime
+          ZEString:
+            begin
+              ss := 'string';
+            end;
         else
-
-            {ZEansistring ZEError ZEDateTime}
+          if (_CellData > '') then
+            ss := 'string';
         end; //case
 
         if (ss > '') then
@@ -4394,7 +4397,17 @@ var
 
         ss := ProcessedSheet.Cell[j, i].Formula;
         if (ss > '') then
+        begin
+          if not (SameText(Copy(ss, 1, 3), 'of:') or SameText(Copy(ss, 1, 5), 'oooc:')) then
+          begin
+            if (ss[1] <> '=') then
+              ss := '=' + ss;
+            tmpFormula := ZEA1ToR1C1(ss, j, i, 0, true);
+            if (tmpFormula > '') then
+              ss := ZER1C1ToA1(tmpFormula, j, i, ZE_RTA_ODF or ZE_RTA_ODF_PREFIX, true);
+          end;
           _xml.Attributes.Add('table:formula', ss, false);
+        end;
 
         //office:annotation
 

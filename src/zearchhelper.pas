@@ -1,4 +1,4 @@
-﻿//****************************************************************
+//****************************************************************
 // Common routines for pack/unpack to/from zip.
 // Author:  Ruslan V. Neborak
 // e-mail:  avemey@tut.by
@@ -34,7 +34,7 @@ unit zearchhelper;
 interface
 
 uses
-  Windows, Classes, SysUtils;
+  Winapi.Windows, Classes, SysUtils;
 
 type
   TTmpFileStream = class(THandleStream)
@@ -67,7 +67,7 @@ var
   _h, _min, _s, _ms: word;
   kol: integer;
 begin
-  result := false;
+  //result := false;
   l := length(ADir);
   retTmpDir := ADir;
   if (l > 1) then
@@ -98,31 +98,31 @@ function ZEDelTree(ADir: string): boolean;
     sr: TSearchRec;
   begin
     result := true;
-    if FindFirst({ADir + }AddDir + '*.*', faAnyFile, sr) = 0 then
+    if FindFirst(AddDir + '*.*', faAnyFile, sr) = 0 then
     try
       repeat
         if ((sr.Attr and faDirectory) = faDirectory) then
         begin
           if (sr.Name <> '..') and (sr.Name <> '.') then
-            _DelTree({ADir + }AddDir + sr.Name + PathDelim);
+            _DelTree(AddDir + sr.Name + PathDelim);
         end
         else
-          result := result and DeleteFile({ADir +} AddDir + sr.Name);
+          result := result and DeleteFile(AddDir + sr.Name);
       until FindNext(sr) <> 0;
     finally
       FindClose(sr);
       if (result) then
-        result := result and RemoveDir({ADir +} AddDir);
+        result := result and RemoveDir(AddDir);
     end;
   end;
 
 begin
-  result := _DelTree(ADir{''});
+  result := _DelTree(ADir);
 end;
 
 function ZECopyFile(const ASource, ADest: TFileName): Boolean;
 begin
-  Result := Windows.CopyFile(PChar(ASource), PChar(ADest), False);
+  Result := Winapi.Windows.CopyFile(PChar(ASource), PChar(ADest), False);
 end;
 
 constructor TTmpFileStream.Create;

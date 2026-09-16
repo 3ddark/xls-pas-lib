@@ -1,8 +1,8 @@
 //****************************************************************
 // zeZipper.pas - ZIP archive support
-// Modernized: uses System.Zip (Delphi built-in, XE8+)
+// Modernized: uses System.Zip (Delphi built-in, XE10+)
 // All legacy backends removed: KAZip, JCL7Z, Abbrevia, SciZip, Synzip
-// Minimum requirement: Delphi 10.4 Sydney
+// Target: Delphi XE10 (10 Seattle) and above
 //
 // TUnZipper is API-compatible with FPC zipper unit so that
 // zexlsx.pas and zeodfs.pas require minimal changes.
@@ -12,7 +12,7 @@ unit zeZipper;
 interface
 
 uses
-  Classes, SysUtils, System.Zip;
+  System.Classes, System.SysUtils, System.Zip;
 
 type
   EZipError = class(Exception);
@@ -175,7 +175,7 @@ end;
 
 procedure TZipFileEntry.SetArchiveFileName(const AValue: string);
 begin
-  FArchiveFileName := StringReplace(AValue, '\\', '/', [rfReplaceAll]);
+  FArchiveFileName := StringReplace(AValue, '\', '/', [rfReplaceAll]);
 end;
 
 procedure TZipFileEntry.SetDiskFileName(const AValue: string);
@@ -220,7 +220,7 @@ end;
 
 procedure TFullZipFileEntry.SetArchiveFileName(const AValue: string);
 begin
-  FArchiveFileName := StringReplace(AValue, '\\', '/', [rfReplaceAll]);
+  FArchiveFileName := StringReplace(AValue, '\', '/', [rfReplaceAll]);
 end;
 
 constructor TFullZipFileEntries.Create;
@@ -335,7 +335,7 @@ begin
     begin
       Hdr := ZF.FileInfo[i];
       E := FEntries.Add;
-      E.ArchiveFileName := string(Hdr.FileName);
+      E.ArchiveFileName := ZF.FileName[i];
       E.Size := Hdr.UncompressedSize;
       E.CompressedSize := Hdr.CompressedSize;
     end;

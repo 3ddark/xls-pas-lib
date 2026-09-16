@@ -2,7 +2,7 @@ package xlspaslib;
 
 {$R *.res}
 
-{$DESCRIPTION 'XLS-PAS-LIB: Modernized ZEXMLSS for Delphi 10.4+'}
+{$DESCRIPTION 'XLS-PAS-LIB: Modernized ZEXMLSS for Delphi XE10 and above'}
 {$LIBSUFFIX AUTO}
 {$RUNONLY}
 {$IMPLICITBUILD OFF}

@@ -248,7 +248,6 @@ type
     FAttributesMatch: boolean;
     function GetTag(num: integer): ansistring;
     procedure SetMaxBufferLength(Value: integer);
-    procedure SetAttributes(Value: TZAttributes);
     procedure AddTag(const Value: ansistring);
     procedure DeleteClosedTag();
     procedure DeleteTag();
@@ -424,7 +423,6 @@ type
     function GetTag(num: integer): string;
     procedure SetMaxBufferLength(Value: integer);
     function GetMaxBufferLength(): integer;
-    procedure SetAttributes(Value: TZAttributesH);
     procedure SetIgnoreCase(Value: boolean);
     procedure SetQuotesEqual(Value: boolean);
     function GetQuotesEqual(): boolean;
@@ -2229,12 +2227,6 @@ begin
     FQuotesEqual := Value;
 end;
 
-procedure TZsspXMLReader.SetAttributes(Value: TZAttributes);
-begin
-  if Value <> nil then
-    FAttributes.Assign(Value);
-end;
-
 function TZsspXMLReader.GetTag(num: integer): ansistring;
 begin
   if (num >= 0) and (num < TagCount) then
@@ -3705,12 +3697,6 @@ end;
 function TZsspXMLReaderH.GetMaxBufferLength(): integer;
 begin
   result := FXMLReader.MaxBufferLength;
-end;
-
-procedure TZsspXMLReaderH.SetAttributes(Value: TZAttributesH);
-begin
-  if (Value <> nil) then
-    FAttributes.Assign(Value);
 end;
 
 procedure TZsspXMLReaderH.SetIgnoreCase(Value: boolean);

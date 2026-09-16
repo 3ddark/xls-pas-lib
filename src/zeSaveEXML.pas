@@ -9,7 +9,7 @@ interface
 implementation
 
 uses
-  SysUtils, Types, StrUtils, zeSave, zexmlss, zexmlssutils;
+  System.SysUtils, System.Types, System.StrUtils, zeSave, zexmlss, zexmlssutils;
 
 type
   TZxXMLSSSaver = class(TZXMLSSave)

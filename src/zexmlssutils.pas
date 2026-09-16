@@ -18,8 +18,8 @@ interface
 {$I compver.inc}
 
 uses
-  Windows, SysUtils, Types, Classes, Grids, zexmlss, zsspxml, zesavecommon,
-  graphics;
+  Winapi.Windows, System.SysUtils, System.Types, System.Classes, System.UITypes,
+  Vcl.Grids, Vcl.Graphics, zexmlss, zsspxml, zesavecommon;
 
 function GridToXmlSS(var XMLSS: TZEXMLSS; const PageNum: integer; var Grid: TStringGrid; ToCol: integer; ToRow: integer; BCol, BRow, ECol, ERow: integer; ignorebgcolor: boolean; _border: byte): boolean; overload;
 
@@ -52,14 +52,11 @@ function SplitString(const buffer: string; const delimeter: char): TStringDynArr
 implementation
 
 uses
-  zenumberformats  //ConvertFormatNativeToXlsx / ConvertFormatXlsxToNative
-    , StrUtils,  // stock SplitString(string, string) implementation
-  AnsiStrings  // AnsiString targeted overloaded versions of Pos, Trim, etc
-;
+  zenumberformats, System.StrUtils, System.AnsiStrings;
 
 function SplitString(const buffer: string; const delimeter: char): TStringDynArray;
 begin
-  Result := StrUtils.SplitString(buffer, delimeter); // implicit typecast
+  Result := System.StrUtils.SplitString(buffer, delimeter); // implicit typecast
 end;
 
 function GridCheck(var XMLSS: TZEXMLSS; const PageNum: integer; GridIsNil: boolean; ToCol: integer; ToRow: integer; BCol, BRow, ECol, ERow: integer): boolean;
@@ -1428,7 +1425,7 @@ var
           Alignment.Horizontal := StrToHal(_xml.Attributes.ItemsByName['ss:Horizontal']);
           Alignment.Vertical := StrToVal(_xml.Attributes.ItemsByName['ss:Vertical']);
           Alignment.Indent := _StrToInt(_xml.Attributes.ItemsByName['ss:Indent']);
-          Alignment.Rotate := _StrToInt(_xml.Attributes.ItemsByName['ss:Rotate']);
+          Alignment.Rotate := TZCellTextRotate(_StrToInt(_xml.Attributes.ItemsByName['ss:Rotate']));
           Alignment.ShrinkToFit := ZEStrToBoolean(_xml.Attributes.ItemsByName['ss:ShrinkToFit']);
           Alignment.VerticalText := ZEStrToBoolean(_xml.Attributes.ItemsByName['ss:VerticalText']);
           Alignment.WrapText := ZEStrToBoolean(_xml.Attributes.ItemsByName['ss:WrapText']);
@@ -1442,7 +1439,7 @@ var
             font.Name := s;
           s := _xml.Attributes.ItemsByName['x:CharSet'];
           if (s > '') then
-            font.Charset := _StrToInt(s);
+            font.Charset := TFontCharset(_StrToInt(s));
           if ZEStrToBoolean(_xml.Attributes.ItemsByName['ss:Italic']) then
             font.Style := font.Style + [fsItalic];
           if ZEStrToBoolean(_xml.Attributes.ItemsByName['ss:Bold']) then
@@ -1493,7 +1490,7 @@ var
                   Border[i].Color := HTMLHexToColor(s);
                 s := _xml.Attributes.ItemsByName['ss:Weight'];
                 if (s > '') then
-                  Border[i].Weight := _StrToInt(s);
+                  Border[i].Weight := Byte(_StrToInt(s));
               end
             end;
           end
@@ -1600,13 +1597,13 @@ var
       if _xml.TagType = 6 then
       begin
         if _xml.TagName = 'WindowHeight' then
-          XMLSS.DocumentProperties.WindowHeight := _StrToInt(trim(_xml.TextBeforeTag))
+          XMLSS.DocumentProperties.WindowHeight := Word(_StrToInt(trim(_xml.TextBeforeTag)))
         else if _xml.TagName = 'WindowWidth' then
-          XMLSS.DocumentProperties.WindowWidth := _StrToInt(trim(_xml.TextBeforeTag))
+          XMLSS.DocumentProperties.WindowWidth := Word(_StrToInt(trim(_xml.TextBeforeTag)))
         else if _xml.TagName = 'WindowTopX' then
-          XMLSS.DocumentProperties.WindowTopX := _StrToInt(trim(_xml.TextBeforeTag))
+          XMLSS.DocumentProperties.WindowTopX := Word(_StrToInt(trim(_xml.TextBeforeTag)))
         else if _xml.TagName = 'WindowTopY' then
-          XMLSS.DocumentProperties.WindowTopY := _StrToInt(trim(_xml.TextBeforeTag));
+          XMLSS.DocumentProperties.WindowTopY := Word(_StrToInt(trim(_xml.TextBeforeTag)));
       end
       else if _xml.TagType = 5 then
         if _xml.TagName = 'RefModeR1C1' then
@@ -1855,7 +1852,7 @@ var
     begin
       result := SplitValue;
       if (SplitMode = ZSplitSplit) then
-        result := round(PointToPixel(SplitValue / 20));
+        result := Integer(round(PointToPixel(SplitValue / 20)));
     end; //_GetSplitValue
 
 
@@ -1902,29 +1899,29 @@ var
           begin
             s := _xml.Attributes.ItemsByName['x:Bottom'];
             if (s > '') then
-              _SheetOptions.MarginBottom := round(ZETryStrToFloat(s) * 25.4);
+              _SheetOptions.MarginBottom := Word(round(ZETryStrToFloat(s) * 25.4));
             s := _xml.Attributes.ItemsByName['x:Left'];
             if (s > '') then
-              _SheetOptions.MarginLeft := round(ZETryStrToFloat(s) * 25.4);
+              _SheetOptions.MarginLeft := Word(round(ZETryStrToFloat(s) * 25.4));
             s := _xml.Attributes.ItemsByName['x:Right'];
             if (s > '') then
-              _SheetOptions.MarginRight := round(ZETryStrToFloat(s) * 25.4);
+              _SheetOptions.MarginRight := Word(round(ZETryStrToFloat(s) * 25.4));
             s := _xml.Attributes.ItemsByName['x:Top'];
             if (s > '') then
-              _SheetOptions.MarginTop := round(ZETryStrToFloat(s) * 25.4);
+              _SheetOptions.MarginTop := Word(round(ZETryStrToFloat(s) * 25.4));
           end
           else if IfTag('Header', 5) then
           begin
             s := _xml.Attributes.ItemsByName['x:Margin'];
             if (s > '') then
-              _SheetOptions.HeaderMargins.Height := abs(round(ZETryStrToFloat(s) * 25.4));
+              _SheetOptions.HeaderMargins.Height := Word(abs(round(ZETryStrToFloat(s) * 25.4)));
             _SheetOptions.HeaderData := _xml.Attributes.ItemsByName['x:Data'];
           end
           else if IfTag('Footer', 5) then
           begin
             s := _xml.Attributes.ItemsByName['x:Margin'];
             if (s > '') then
-              _SheetOptions.FooterMargins.Height := abs(round(ZETryStrToFloat(s) * 25.4));
+              _SheetOptions.FooterMargins.Height := Word(abs(round(ZETryStrToFloat(s) * 25.4)));
             _SheetOptions.FooterData := _xml.Attributes.ItemsByName['x:Data'];
           end;
         end
@@ -1937,7 +1934,7 @@ var
           if _xml.Eof() then
             break;
           if IfTag('PaperSizeIndex', 6) then
-            _SheetOptions.PaperSize := _StrToInt(trim(_xml.TextBeforeTag));
+            _SheetOptions.PaperSize := Byte(_StrToInt(trim(_xml.TextBeforeTag)));
         end
       else if IfTag('Selected', 5) then
         XMLSS.Sheets[PageNum].Selected := true
@@ -1956,9 +1953,9 @@ var
               if _xml.Eof() then
                 break;
               if IfTag('ActiveRow', 6) then
-                _SheetOptions.ActiveRow := _StrToInt(trim(_xml.TextBeforeTag))
+                _SheetOptions.ActiveRow := Word(_StrToInt(trim(_xml.TextBeforeTag)))
               else if IfTag('ActiveCol', 6) then
-                _SheetOptions.ActiveCol := _StrToInt(trim(_xml.TextBeforeTag));
+                _SheetOptions.ActiveCol := Word(_StrToInt(trim(_xml.TextBeforeTag)));
             end;
         end
       else if IfTag('TabColorIndex', 6) then
@@ -1974,14 +1971,14 @@ var
         _isH := true;
         s := _xml.TextBeforeTag;
         _SheetOptions.SplitHorizontalMode := ZSplitSplit;
-        _SheetOptions.SplitHorizontalValue := round(ZETryStrToFloat(s));
+        _SheetOptions.SplitHorizontalValue := Integer(round(ZETryStrToFloat(s)));
       end
       else if (IfTag('SplitVertical', 6)) then
       begin
         _isV := true;
         s := _xml.TextBeforeTag;
         _SheetOptions.SplitVerticalMode := ZSplitSplit;
-        _SheetOptions.SplitVerticalValue := round(ZETryStrToFloat(s));
+        _SheetOptions.SplitVerticalValue := Integer(round(ZETryStrToFloat(s)));
       end;
     end; //while
 
