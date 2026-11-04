@@ -20,6 +20,7 @@ Kütüphaneyi kurulum gerektirmeden doğrudan projeye ekle.
    uses
      zexmlss,    // Ana veri modeli
      zexlsx,     // XLSX okuma/yazma
+     zexls,      // XLS (Excel 97-2003) okuma
      zeodfs,     // ODS okuma/yazma
      zeSaveXLSX, // Fluent API
      zeSave;     // Fluent API base
@@ -63,6 +64,7 @@ Sadece ihtiyaç duyduklarını al:
 |---|---|
 | Sadece XLSX yaz | `zexmlss`, `zexlsx`, `zeZipper`, `zsspxml`, `zesavecommon`, `zenumberformats`, `zeformula`, `duansistr`, `zearchhelper` |
 | XLSX + oku | + `zexmlssutils` |
+| XLS (97-2003) oku | `zexmlss`, `zexls` (+ `zexmlss` bağımlılıkları) |
 | ODS yaz/oku | + `zeodfs` |
 | Fluent API | + `zeSave`, `zeSaveXLSX`, `zeSaveODS`, `zeSaveEXML` |
 

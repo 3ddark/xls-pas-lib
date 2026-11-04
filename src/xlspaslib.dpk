@@ -21,6 +21,7 @@ contains
   zeSaveODS       in 'zeSaveODS.pas',
   zeSaveXLSX      in 'zeSaveXLSX.pas',
   zesavecommon    in 'zesavecommon.pas',
+  zexls           in 'zexls.pas',
   zexlsx          in 'zexlsx.pas',
   zexmlss         in 'zexmlss.pas',
   zexmlssutils    in 'zexmlssutils.pas',

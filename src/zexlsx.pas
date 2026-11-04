@@ -335,9 +335,9 @@ type
   TStreamList = class(TList)
   protected
     procedure Notify(Ptr: Pointer; Action: TListNotification); override;
-    function GetItem(AIndex: Integer): TStream;
+    function GetItem(AIndex: NativeInt): TStream;
   public
-    property Items[AIndex: Integer]: TStream read GetItem;
+    property Items[AIndex: NativeInt]: TStream read GetItem;
   end;
 
   // For stream-based decompression
@@ -7282,7 +7282,7 @@ begin
   result := SaveXmlssToXLSX(XMLSS, FileName, [], []);
 end;
 
-function TStreamList.GetItem(AIndex: Integer): TStream;
+function TStreamList.GetItem(AIndex: NativeInt): TStream;
 begin
   Result := TStream(Get(AIndex));
 end;

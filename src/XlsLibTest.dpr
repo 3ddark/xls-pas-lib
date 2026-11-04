@@ -14,6 +14,7 @@ uses
   Vcl.Graphics,
   zexmlss,
   zexlsx,
+  zexls,
   zeodfs,
   zeSave,
   zeSaveXLSX,
@@ -401,6 +402,77 @@ begin
   end;
 end;
 
+// ── Test 8: XLS (Excel 97-2003) oku ───────────────────────────
+procedure Test_ReadXLS;
+var
+  Book: TZEXMLSS;
+  Sheet: TZSheet;
+  Path: string;
+  Res: integer;
+
+  procedure Check(ACondition: boolean; const AMsg: string);
+  begin
+    if not ACondition then
+      raise Exception.Create(AMsg);
+  end;
+
+begin
+  Log('Test 8: XLS (Excel 97-2003) okuma');
+
+  // xlsx dosyası OLE2 değildir -> ZE_XLS_NOT_OLE
+  Path := ExtractFilePath(ParamStr(0)) + 'test_output.xlsx';
+  if FileExists(Path) then
+  begin
+    Book := TZEXMLSS.Create(nil);
+    try
+      Res := ReadXLS(Book, Path);
+      Check(Res = ZE_XLS_NOT_OLE, Format('xlsx için beklenen %d, gelen %d', [ZE_XLS_NOT_OLE, Res]));
+      LogOK('xlsx dosyası reddedildi (ZE_XLS_NOT_OLE)');
+    finally
+      Book.Free;
+    end;
+  end;
+
+  Path := ExtractFilePath(ParamStr(0)) + 'testdata\sample.xls';
+  if not FileExists(Path) then   // exe in $(Platform)\$(Config)
+    Path := ExpandFileName(ExtractFilePath(ParamStr(0)) + '..\..\testdata\sample.xls');
+  if not FileExists(Path) then
+  begin
+    Log('  [SKIP] testdata\sample.xls bulunamadı');
+    Exit;
+  end;
+
+  Book := TZEXMLSS.Create(nil);
+  try
+    Res := ReadXLS(Book, Path);
+    Check(Res = ZE_XLS_OK, 'ReadXLS hata kodu: ' + IntToStr(Res));
+    Check(Book.Sheets.Count = 2, 'Sayfa sayısı: ' + IntToStr(Book.Sheets.Count));
+
+    Sheet := Book.Sheets[0];
+    // literals as char codes: this file has no BOM, so non-ASCII literals compile as ANSI
+    Check(Sheet.Title = #$00DC'r'#$00FC'nler', 'Sayfa adı: ' + Sheet.Title);
+    Check((Sheet.RowCount = 3) and (Sheet.ColCount = 5),
+      Format('Boyut: %dx%d', [Sheet.RowCount, Sheet.ColCount]));
+    Check(Sheet.Cell[0, 0].AsString = 'Kod', 'A1: ' + Sheet.Cell[0, 0].AsString);
+    Check(Sheet.Cell[1, 1].AsString = 'Klavye '#$015F#$011F#$0131#$0130, 'B2: ' + Sheet.Cell[1, 1].AsString);
+    Check(Sheet.Cell[2, 1].AsDouble = 5, 'C2 (RK int)');
+    Check(Abs(Sheet.Cell[3, 1].AsDouble - 250.75) < 1E-9, 'D2 (RK/NUMBER)');
+    Check(Abs(Sheet.Cell[4, 1].AsDouble - 1253.75) < 1E-9, 'E2 (formül sayı sonucu)');
+    Check(Sheet.Cell[2, 2].AsDouble = -12, 'C3 (negatif)');
+    Check(Abs(Sheet.Cell[3, 2].AsDouble - 1234567.891) < 1E-6, 'D3 (NUMBER)');
+    Check(Sheet.Cell[4, 2].AsString = 'A-002/Mouse', 'E3 (formül metin sonucu): ' + Sheet.Cell[4, 2].AsString);
+
+    Sheet := Book.Sheets[1];
+    Check(Sheet.Title = 'Second', 'Sayfa 2 adı: ' + Sheet.Title);
+    Check(Sheet.Cell[2, 3].AsString = 'C4', 'Sayfa 2 C4: ' + Sheet.Cell[2, 3].AsString);
+
+    LogOK(Format('Okundu: %d sayfa | "%s" %dx%d', [Book.Sheets.Count,
+      Book.Sheets[0].Title, Book.Sheets[0].RowCount, Book.Sheets[0].ColCount]));
+  finally
+    Book.Free;
+  end;
+end;
+
 // ── Ana program ────────────────────────────────────────────────
 begin
   Writeln('=== xls-pas-lib Test Suite (Delphi XE10+) ===');
@@ -420,6 +492,8 @@ begin
   try Test_Formulas;           except on E: Exception do LogFail('Test 6', E); end;
   Writeln;
   try Test_CellStyles;         except on E: Exception do LogFail('Test 7', E); end;
+  Writeln;
+  try Test_ReadXLS;            except on E: Exception do LogFail('Test 8', E); end;
 
   Writeln;
   Writeln('=== Tüm testler başarıyla tamamlandı. ===');

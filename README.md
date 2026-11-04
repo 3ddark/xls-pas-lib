@@ -20,6 +20,7 @@ Based on [ZEXMLSS by Ruslan V. Neborak](https://github.com/Avemey/zexmlss) (zLib
   - XLSX read and write (`zexlsx.pas`)
   - ODS read and write (`zeodfs.pas`)
   - Excel XML SpreadSheet read and write (`zexmlssutils.pas`)
+  - XLS (Excel 97-2003, BIFF8) read — cell values only (`zexls.pas`, see below)
 - **Fluent Save API**: Convenient saving via `zeSave`, `zeSaveXLSX`, `zeSaveODS`, `zeSaveEXML`.
 
 ## What Changed from Original ZEXMLSS
@@ -31,7 +32,8 @@ Based on [ZEXMLSS by Ruslan V. Neborak](https://github.com/Avemey/zexmlss) (zLib
 | `zeZipper.pas` | Built on `System.Zip`, fixed path separators to standard ZIP forward slashes `/`, fixed `TZipHeader` cast memory corruption |
 | `zexmlss.pas` | Removed residual FPC blocks, normalized unit scope references |
 | `zsspxml.pas` | Preprocessor applied, FPC/LConv removed, UTF-8 clean |
-| `zexlsx.pas` | ZIP backend unified, fixed relation array range checks, clean uses |
+| `zexlsx.pas` | ZIP backend unified, fixed relation array range checks, clean uses, `TStreamList.Items` index is `NativeInt` |
+| `zexls.pas` | **New.** Excel 97-2003 (.xls, BIFF8) reader into `TZEXMLSS` |
 | `zeodfs.pas` | Ifdef cleanup, ODS ZIP via `zeZipper`, Cyrillic comments updated |
 | `zexmlssutils.pas` | Eliminated all 17 implicit conversion warnings (typecasted enums, byte/word bounds) |
 | `zearchhelper.pas` | Updated unit scope to `Winapi.Windows` |
@@ -76,6 +78,44 @@ begin
   end;
 end;
 ```
+
+## Reading XLS (Excel 97-2003)
+
+`zexls.pas` reads every worksheet of a BIFF8 `.xls` file (OLE2 compound file → `Workbook` stream)
+into `TZEXMLSS`, with the same call style as `ReadXLSX`. No external components.
+
+- Read: text (SST / LABEL), numbers (NUMBER / RK / MULRK), booleans, cached formula results (number or text)
+- Not read: styles, number formats, merged cells, comments, charts; dates come back as Excel serial numbers
+- Not supported: BIFF5 and older (`ZE_XLS_NOT_BIFF8`), password-protected files (`ZE_XLS_ENCRYPTED`)
+
+```delphi
+uses
+  zexmlss, zexls;
+
+var
+  Book: TZEXMLSS;
+  Res: integer;
+begin
+  Book := TZEXMLSS.Create(nil);
+  try
+    Res := ReadXLS(Book, 'data.xls');   // or ReadXLSStream(Book, AStream)
+    if Res <> ZE_XLS_OK then
+      raise Exception.CreateFmt('XLS read error %d', [Res]);
+    // Book.Sheets[0].Cell[Col, Row].AsString / .AsDouble
+  finally
+    Book.Free;
+  end;
+end;
+```
+
+| Result | Meaning |
+|---|---|
+| `ZE_XLS_OK` (0) | Success |
+| `ZE_XLS_NOT_OLE` (1) | Not an OLE2 compound file (e.g. an `.xlsx` renamed to `.xls`) |
+| `ZE_XLS_NO_WORKBOOK` (2) | No `Workbook` stream |
+| `ZE_XLS_NOT_BIFF8` (3) | BIFF5 or older |
+| `ZE_XLS_ENCRYPTED` (4) | Password protected |
+| `ZE_XLS_CORRUPT` (5) | Broken structure |
 
 ## Running Tests
 
