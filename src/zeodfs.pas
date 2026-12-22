@@ -1,4 +1,4 @@
-﻿//****************************************************************
+//****************************************************************
 // Read/write Open Document Format (spreadsheet)
 // Author:  Ruslan V. Neborak
 // e-mail:  avemey@tut.by
@@ -39,7 +39,11 @@ interface
 {$I compver.inc}
 
 uses
+  {$IFDEF ZE_UNIT_SCOPE}
   System.SysUtils, Vcl.Graphics, System.Classes, System.Types, System.UITypes,
+  {$ELSE}
+  SysUtils, Graphics, Classes, Types, zecompat,
+  {$ENDIF}
   zsspxml, zexmlss, zesavecommon, zenumberformats, zeZipper;
 
 type
@@ -262,7 +266,12 @@ function GetODSStrByMediaType(const MediaType: TODSManifestMediaType): string;
 implementation
 
 uses
-  System.StrUtils, zeformula;
+  {$IFDEF ZE_UNIT_SCOPE}
+  System.StrUtils,
+  {$ELSE}
+  StrUtils,
+  {$ENDIF}
+  zeformula;
 
 const
   ZETag_text_p = 'text:p';
@@ -3446,7 +3455,7 @@ begin
   //    fo:padding-left     -
   //    fo:padding-right    - ]
 
-  //??  style:cell-protect - (none | hidden­and­protected ?? protected | formula­hidden)
+  //??  style:cell-protect - (none | hidden-and-protected ?? protected | formula-hidden)
 
   _xml.Attributes.Clear();
   ProcessedStyle := XMLSS.Styles[StyleNum];
@@ -4779,7 +4788,7 @@ begin
     Zipper := TZipper.Create;
     Zipper.FileName := FileName;
 
-    // mimetype — stored uncompressed (ODF requirement)
+    // mimetype - stored uncompressed (ODF requirement)
     mime := 'application/vnd.oasis.opendocument.spreadsheet';
     Stream := TMemoryStream.Create;
     Stream.WriteBuffer(mime[1], Length(mime));

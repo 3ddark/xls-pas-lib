@@ -291,7 +291,12 @@ type
   end;
 
 // Delphi 10.4+ Unicode API
+  {$IFDEF DELPHI_UNICODE}
   TZAttrArrayH = array[0..1] of string;
+  {$ELSE}
+  // Delphi 7: string = ansistring, both attribute arrays are the same type
+  TZAttrArrayH = TZAttrArray;
+  {$ENDIF}
   // Unicode attribute wrapper class over TZAttributes
 
   TZAttributesH = class(TPersistent)
@@ -319,7 +324,7 @@ type
     function ToString(quote: char; CheckEntity: boolean): string; reintroduce; overload; virtual;
     function ToString(quote: char): string; reintroduce; overload; virtual;
     function ToString(CheckEntity: boolean): string; reintroduce; overload; virtual;
-    function ToString(): string; overload; override;
+    function ToString(): string; overload; {$IFDEF DELPHI_UNICODE}override;{$ELSE}virtual;{$ENDIF}
     function IsContainsAttribute(const AttrName: string; CaseSensitivity: boolean = true): boolean;
     property Count: integer read GetAttrCount;
     property Items[num: integer]: TZAttrArrayH read GetAttr write SetAttr;
@@ -378,7 +383,9 @@ type
     procedure WriteInstruction(InstructionName: string; AttrArray: array of TZAttrArrayH); overload;
     procedure WriteInstruction(InstructionName: string); overload;
     procedure WriteRaw(Text: string; UseConverter: boolean; StartNewLine: boolean = true); overload;
+    {$IFDEF DELPHI_UNICODE}
     procedure WriteRaw(Text: ansistring; UseConverter: boolean; StartNewLine: boolean = true); overload;
+    {$ENDIF}
     procedure WriteTag(TagName: string; Text: string; SAttributes: TZAttributesH; StartNewLine: boolean; CloseTagNewLine: boolean; CheckEntity: boolean = true); overload;
     procedure WriteTag(TagName: string; Text: string; AttrArray: array of TZAttrArrayH; StartNewLine: boolean; CloseTagNewLine: boolean; CheckEntity: boolean = true); overload;
     procedure WriteTag(TagName: string; Text: string; StartNewLine: boolean; CloseTagNewLine: boolean; CheckEntity: boolean = true); overload;
@@ -483,18 +490,24 @@ function conv_CP866ToLocal(const Text: ansistring): ansistring;
 // Escapes special XML characters
 function CheckStrEntity(const st: ansistring; checkamp: boolean = true): ansistring; overload;
 
+{$IFDEF DELPHI_UNICODE}
 function CheckStrEntity(const st: string; checkamp: boolean = true): string; overload;
+{$ENDIF}
 
 // Validates an XML entity starting at position num in the string.
 // If invalid, replaces '&' with '&amp;'.
 procedure Correct_Entity(const _St: ansistring; num: integer; var _result: ansistring); overload;
 
+{$IFDEF DELPHI_UNICODE}
 procedure Correct_Entity(const _St: string; num: integer; var _result: string); overload;
+{$ENDIF}
 
 // Add an attribute (name=value pair)
 function ToAttribute(const AttrName: ansistring; const Value: ansistring): TZAttrArray; overload;
 
+{$IFDEF DELPHI_UNICODE}
 function ToAttribute(const AttrName: string; const Value: string): TZAttrArrayH; overload;
+{$ENDIF}
 
 // Detects encoding of XML/HTML text
 function RecognizeEncodingXML(startpos: integer; var txt: ansistring; out cpfromtext: integer; out cpname: ansistring; out ftype: integer): boolean; overload;
@@ -510,10 +523,15 @@ function ZEGetDefaultUTF8Converter(): TAnsiToCPConverter;
 
 implementation
 
+{$IFDEF DELPHI_UNICODE}
 {$WARN IMPLICIT_STRING_CAST OFF}
 {$WARN IMPLICIT_STRING_CAST_LOSS OFF}
+{$ENDIF}
 
 uses
+  {$IFDEF ZE_DELPHI7}
+  zecompat, // UTF8ToString
+  {$ENDIF}
   duansistr;
 
 //// Character readers
@@ -767,11 +785,13 @@ begin
   result[1] := Value;
 end;
 
+{$IFDEF DELPHI_UNICODE}
 function ToAttribute(const AttrName: string; const Value: string): TZAttrArrayH;
 begin
   result[0] := AttrName;
   result[1] := Value;
 end;
+{$ENDIF}
 
 // Validates an XML entity starting at position num in the string.
 // If invalid, replaces '&' with '&amp;'.
@@ -800,6 +820,7 @@ begin
     _result := _result + '&amp;';
 end;
 
+{$IFDEF DELPHI_UNICODE}
 procedure Correct_Entity(const _St: string; num: integer; var _result: string);
 var
   b: boolean;
@@ -824,6 +845,8 @@ begin
   else
     _result := _result + '&amp;';
 end;
+
+{$ENDIF}
 
 // Escapes special XML characters in an AnsiString.
 // INPUT:
@@ -862,6 +885,7 @@ begin
   end;
 end;
 
+{$IFDEF DELPHI_UNICODE}
 // Escapes special XML characters in a Unicode string.
 // INPUT:
 //   st: string - source string
@@ -898,6 +922,7 @@ begin
     end;
   end;
 end; // CheckStrEntity
+{$ENDIF}
 
 // Get the default UTF-8 converter (always nil in Unicode Delphi)
 
@@ -1460,7 +1485,7 @@ begin
   result := ToString('"', true);
 end;
 
-{$WARN IMPLICIT_STRING_CAST OFF}
+{$IFDEF DELPHI_UNICODE}{$WARN IMPLICIT_STRING_CAST OFF}{$ENDIF}
 function TZAttributes.IsContainsAttribute(const AttrName: ansistring; CaseSensitivity: boolean = true): boolean;
 var
   i: integer;
@@ -3495,10 +3520,12 @@ begin
   FXMLWriter.WriteRaw(UTF8Encode(Text), UseConverter, StartNewLine);
 end;
 
+{$IFDEF DELPHI_UNICODE}
 procedure TZsspXMLWriterH.WriteRaw(Text: ansistring; UseConverter: boolean; StartNewLine: boolean = true);
 begin
   FXMLWriter.WriteRaw(Text, UseConverter, StartNewLine);
 end;
+{$ENDIF}
 
 procedure TZsspXMLWriterH.WriteTag(TagName: string; Text: string; SAttributes: TZAttributesH; StartNewLine: boolean; CloseTagNewLine: boolean; CheckEntity: boolean = true);
 begin

@@ -34,7 +34,11 @@ unit zexmlss;
 interface
 
 uses
+  {$IFDEF ZE_UNIT_SCOPE}
   System.Classes, System.SysUtils, System.UITypes, Vcl.Graphics, Winapi.Windows,
+  {$ELSE}
+  Classes, SysUtils, Graphics, Windows,
+  {$ENDIF}
   zsspxml;
 
 const
@@ -45,7 +49,7 @@ type
   TZCellType = (ZENumber, ZEDateTime, ZEBoolean, ZEString, ZEError, ZEGeneral);
 
 const
-  ZEAnsiString = ZEString deprecated 'Use ZEString instead'; // backward compatibility
+  ZEAnsiString = ZEString {$IFDEF USE_DEPRECATED_STRING}deprecated 'Use ZEString instead'{$ELSE}deprecated{$ENDIF}; // backward compatibility
 
 type
   //Cell border line style
@@ -384,7 +388,7 @@ type
     procedure Assign(Source: TPersistent); override;
     constructor Create(const owner: TZSheet; const ForColumns: boolean);
 
-    function ToString: string; override;
+    function ToString: string; {$IFDEF DELPHI_UNICODE}override;{$ELSE}virtual;{$ENDIF}
 // introduced in D2009 according to http://blog.marcocantu.com/blog/6hidden_delphi2009.html
 // introduced don't know when in FPC
   published

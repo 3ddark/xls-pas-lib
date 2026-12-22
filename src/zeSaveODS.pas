@@ -4,12 +4,20 @@
 //****************************************************************
 unit zeSaveODS;
 
+{$I zexml.inc}
+{$I compver.inc}
+
 interface
 
 implementation
 
 uses
-  System.SysUtils, System.Types, System.StrUtils, zeSave, zexmlss, zeodfs;
+  {$IFDEF ZE_UNIT_SCOPE}
+  System.SysUtils, System.Types, System.StrUtils,
+  {$ELSE}
+  SysUtils, Types, StrUtils, zecompat,
+  {$ENDIF}
+  zeSave, zexmlss, zeodfs;
 
 type
   TZxODSSaver = class(TZXMLSSave)

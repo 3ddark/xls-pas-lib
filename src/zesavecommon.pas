@@ -18,7 +18,11 @@ interface
 {$I compver.inc}
 
 uses
-  SysUtils, Types, zexmlss, zsspxml;
+  SysUtils, Types,
+  {$IFDEF ZE_DELPHI7}
+  zecompat, // CharInSet, FormatSettings
+  {$ENDIF}
+  zexmlss, zsspxml;
 
 const
   ZE_MMinInch: real = 25.4;

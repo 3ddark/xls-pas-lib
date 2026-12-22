@@ -9,10 +9,18 @@
 //****************************************************************
 unit zeSave;
 
+{$I zexml.inc}
+{$I compver.inc}
+
 interface
 
 uses
-  System.SysUtils, System.Classes, System.Types, System.Contnrs, zexmlss, zsspxml;
+  {$IFDEF ZE_UNIT_SCOPE}
+  System.SysUtils, System.Classes, System.Types, System.Contnrs,
+  {$ELSE}
+  SysUtils, Classes, Types, Contnrs,
+  {$ENDIF}
+  zexmlss, zsspxml;
 
 type
   EZXSaveException = class(Exception);
@@ -31,7 +39,7 @@ type
     function Pages(const numbers: array of integer): IZXMLSSave; overload;
     function Pages(const titles: array of string): IZXMLSSave; overload;
 
-    // Charset/BOM stubs — UTF-8 is always used; kept for API compatibility
+    // Charset/BOM stubs - UTF-8 is always used; kept for API compatibility
     function CharSet(const cs: AnsiString): IZXMLSSave; overload;
     function CharSet(const codepage: word): IZXMLSSave; overload;
     function BOM(const Unicode_BOM: AnsiString): IZXMLSSave;
@@ -73,7 +81,7 @@ type
     function Pages(const numbers: array of integer): IZXMLSSave; overload;
     function Pages(const titles: array of string): IZXMLSSave; overload;
 
-    // Charset/BOM — UTF-8 always; stubs return Self for chaining
+    // Charset/BOM - UTF-8 always; stubs return Self for chaining
     function CharSet(const cs: AnsiString): IZXMLSSave; overload;
     function CharSet(const codepage: word): IZXMLSSave; overload;
     function BOM(const Unicode_BOM: AnsiString): IZXMLSSave;
@@ -111,7 +119,11 @@ type
 implementation
 
 uses
+  {$IFDEF ZE_UNIT_SCOPE}
   Winapi.Windows, System.Win.Registry, System.StrUtils;
+  {$ELSE}
+  Windows, Registry, StrUtils;
+  {$ENDIF}
 
 var
   SaveClasses: TClassList;
@@ -182,11 +194,11 @@ begin
   FDoNotDestroyMe := False;
 end;
 
-// ── Charset / BOM stubs (UTF-8 always) ──────────────────────
+// -- Charset / BOM stubs (UTF-8 always) ----------------------
 
 function TZXMLSSave.CharSet(const cs: AnsiString): IZXMLSSave;
 begin
-  Result := Self; // UTF-8 only — parameter accepted but ignored
+  Result := Self; // UTF-8 only - parameter accepted but ignored
 end;
 
 function TZXMLSSave.CharSet(const codepage: word): IZXMLSSave;
@@ -205,7 +217,7 @@ begin
   Result := Self; // System.Zip always used; stub for API compat
 end;
 
-// ── Navigation / fluent chain ────────────────────────────────
+// -- Navigation / fluent chain --------------------------------
 
 function TZXMLSSave.ExportFormat(const fmt: string): IZXMLSSave;
 begin
@@ -234,7 +246,7 @@ begin
   Result := ExportTo(fname);
 end;
 
-// ── Pages ────────────────────────────────────────────────────
+// -- Pages ----------------------------------------------------
 
 function TZXMLSSave.Pages(const APages: array of TZxPageInfo): IZXMLSSave;
 var
@@ -278,7 +290,7 @@ begin
   Result := Self;
 end;
 
-// ── Error handling ───────────────────────────────────────────
+// -- Error handling -------------------------------------------
 
 function TZXMLSSave.OnErrorRaise: IZXMLSSave;
 begin
@@ -298,7 +310,7 @@ begin
     raise EZXSaveException.Create('Error #' + IntToStr(AResult) + ': cannot save ' + FFile);
 end;
 
-// ── Save ─────────────────────────────────────────────────────
+// -- Save -----------------------------------------------------
 
 function TZXMLSSave.Save(const FileName: TFileName): integer;
 begin
@@ -335,7 +347,7 @@ begin
   Result := (CreateSaverForDescription(ExtractFileExt(FFile)) as IZXMLSSaveImpl).InternalSave;
 end;
 
-// ── Page helpers ─────────────────────────────────────────────
+// -- Page helpers ---------------------------------------------
 
 function TZXMLSSave.GetPageNumbers: TIntegerDynArray;
 var
@@ -355,7 +367,7 @@ begin
     Result[i] := fPages[i].name;
 end;
 
-// ── Format registry ──────────────────────────────────────────
+// -- Format registry ------------------------------------------
 
 function TZXMLSSave.CreateSaverForDescription(const desc: string): IZXMLSSave;
 var

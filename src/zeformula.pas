@@ -38,7 +38,11 @@ unit zeformula;
 interface
 
 uses
-  sysutils;
+  sysutils
+  {$IFDEF ZE_DELPHI7}
+  , zecompat // CharInSet
+  {$ENDIF}
+  ;
 
 const
   //ZE_RTA = ZE R1C1 to A1

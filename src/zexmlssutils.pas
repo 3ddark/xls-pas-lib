@@ -18,8 +18,12 @@ interface
 {$I compver.inc}
 
 uses
-  Winapi.Windows, System.SysUtils, System.Types, System.Classes, System.UITypes,
-  Vcl.Grids, Vcl.Graphics, zexmlss, zsspxml, zesavecommon;
+  {$IFDEF ZE_UNIT_SCOPE}
+  Winapi.Windows, System.SysUtils, System.Types, System.Classes, System.UITypes, Vcl.Grids, Vcl.Graphics,
+  {$ELSE}
+  Windows, SysUtils, Types, Classes, Grids, Graphics,
+  {$ENDIF}
+  zexmlss, zsspxml, zesavecommon;
 
 function GridToXmlSS(var XMLSS: TZEXMLSS; const PageNum: integer; var Grid: TStringGrid; ToCol: integer; ToRow: integer; BCol, BRow, ECol, ERow: integer; ignorebgcolor: boolean; _border: byte): boolean; overload;
 
@@ -52,11 +56,20 @@ function SplitString(const buffer: string; const delimeter: char): TStringDynArr
 implementation
 
 uses
-  zenumberformats, System.StrUtils, System.AnsiStrings;
+  zenumberformats,
+  {$IFDEF ZE_UNIT_SCOPE}
+  System.StrUtils, System.AnsiStrings;
+  {$ELSE}
+  StrUtils, zecompat;
+  {$ENDIF}
 
 function SplitString(const buffer: string; const delimeter: char): TStringDynArray;
 begin
+  {$IFDEF ZE_UNIT_SCOPE}
   Result := System.StrUtils.SplitString(buffer, delimeter); // implicit typecast
+  {$ELSE}
+  Result := zecompat.SplitString(buffer, delimeter);
+  {$ENDIF}
 end;
 
 function GridCheck(var XMLSS: TZEXMLSS; const PageNum: integer; GridIsNil: boolean; ToCol: integer; ToRow: integer; BCol, BRow, ECol, ERow: integer): boolean;

@@ -31,10 +31,18 @@
 
 unit zearchhelper;
 
+{$I zexml.inc}
+{$I compver.inc}
+
 interface
 
 uses
-  Winapi.Windows, Classes, SysUtils;
+  {$IFDEF ZE_UNIT_SCOPE}
+  Winapi.Windows,
+  {$ELSE}
+  Windows,
+  {$ENDIF}
+  Classes, SysUtils;
 
 type
   TTmpFileStream = class(THandleStream)
@@ -122,7 +130,11 @@ end;
 
 function ZECopyFile(const ASource, ADest: TFileName): Boolean;
 begin
+  {$IFDEF ZE_UNIT_SCOPE}
   Result := Winapi.Windows.CopyFile(PChar(ASource), PChar(ADest), False);
+  {$ELSE}
+  Result := Windows.CopyFile(PChar(ASource), PChar(ADest), False);
+  {$ENDIF}
 end;
 
 constructor TTmpFileStream.Create;

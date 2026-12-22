@@ -383,6 +383,9 @@ implementation
 
 uses
   zesavecommon,
+  {$IFDEF ZE_DELPHI7}
+  zecompat,           {FormatSettings}
+  {$ENDIF}
   StrUtils            {IfThen}
   ;
 

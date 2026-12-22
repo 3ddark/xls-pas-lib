@@ -1,4 +1,4 @@
-﻿//****************************************************************
+//****************************************************************
 // Read/write xlsx (Office Open XML file format (Spreadsheet))
 // Author:  Ruslan V. Neborak
 // e-mail:  avemey@tut.by
@@ -41,8 +41,12 @@ interface
 {$I compver.inc}
 
 uses
-  System.SysUtils, System.Classes, System.Types, System.UITypes, Vcl.Graphics,
-  Winapi.Windows, zeformula, zsspxml, zexmlss, zesavecommon, zeZipper;
+  {$IFDEF ZE_UNIT_SCOPE}
+  System.SysUtils, System.Classes, System.Types, System.UITypes, Vcl.Graphics, Winapi.Windows,
+  {$ELSE}
+  SysUtils, Classes, Types, Graphics, Windows, zecompat,
+  {$ENDIF}
+  zeformula, zsspxml, zexmlss, zesavecommon, zeZipper;
 
 type
   TZXLSXFileItem = record
@@ -292,7 +296,12 @@ procedure ZEAddRelsRelation(xml: TZsspXMLWriterH; const rid: string; ridType: in
 implementation
 
 uses
-  System.AnsiStrings, System.StrUtils, System.Math, zenumberformats, zearchhelper;
+  {$IFDEF ZE_UNIT_SCOPE}
+  System.AnsiStrings, System.StrUtils, System.Math,
+  {$ELSE}
+  StrUtils, Math,
+  {$ENDIF}
+  zenumberformats, zearchhelper;
 
 const
   ZETag_conditionalFormatting = 'conditionalFormatting';
@@ -5596,7 +5605,7 @@ var
     <pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/>
     activePane (Active Pane) The pane that is active.
                 The possible values for this attribute are
-                defined by the ST_Pane simple type (§18.18.52).
+                defined by the ST_Pane simple type (par. 18.18.52).
                   bottomRight	Bottom Right Pane
                   topRight	Top Right Pane
                   bottomLeft	Bottom Left Pane
@@ -5604,7 +5613,7 @@ var
 
     state (Split State) Indicates whether the pane has horizontal / vertical
                 splits, and whether those splits are frozen.
-                The possible values for this attribute are defined by the ST_PaneState simple type (§18.18.53).
+                The possible values for this attribute are defined by the ST_PaneState simple type (par. 18.18.53).
                    Split
                    Frozen
                    FrozenSplit
@@ -5612,7 +5621,7 @@ var
     topLeftCell (Top Left Visible Cell) Location of the top left visible
                 cell in the bottom right pane (when in Left-To-Right mode).
                 The possible values for this attribute are defined by the
-                ST_CellRef simple type (§18.18.7).
+                ST_CellRef simple type (par. 18.18.7).
 
     xSplit (Horizontal Split Position) Horizontal position of the split,
                 in 1/20th of a point; 0 (zero) if none. If the pane is frozen,
